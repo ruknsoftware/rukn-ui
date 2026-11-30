@@ -38,9 +38,18 @@ export function parseNumberInput(text) {
   return Number.isNaN(value) ? null : value;
 }
 
-// The text an input shows for a value coming from outside.
+// The text an input shows for a value coming from outside. A very small or
+// large number is written out in plain digits (1e-7 → "0.0000001"): String()
+// would give exponent form, and the next keystroke would drop the "e" and
+// garble the value.
 export function numberToText(value) {
-  return value === null || value === undefined || value === "" ? "" : String(value);
+  if (value === null || value === undefined || value === "") return "";
+  const text = String(value);
+  if (!/e/i.test(text)) return text;
+  const number = Number(value);
+  return Number.isFinite(number)
+    ? number.toLocaleString("en-US", { useGrouping: false, maximumFractionDigits: 20 })
+    : "";
 }
 
 // A value coming from outside as a number (or null), so it can be compared

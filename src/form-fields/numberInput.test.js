@@ -60,6 +60,13 @@ describe("numberToText and valueToNumber", () => {
     expect(numberToText(12.5)).toBe("12.5");
   });
 
+  it("writes very small and very large numbers in plain digits, not exponent form", () => {
+    expect(numberToText(1e-7)).toBe("0.0000001");
+    expect(numberToText(2.5e-8)).toBe("0.000000025");
+    expect(numberToText("2.5e-8")).toBe("0.000000025");
+    expect(numberToText(1e21)).toBe("1000000000000000000000");
+  });
+
   it("reads a numeric string as a number", () => {
     expect(valueToNumber("12")).toBe(12);
     expect(valueToNumber("")).toBeNull();

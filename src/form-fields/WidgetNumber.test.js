@@ -50,6 +50,14 @@ describe("WidgetFloat", () => {
     expect(wrapper.find("input").element.value).toBe("");
   });
 
+  it("shows a tiny value in plain digits, so typing on doesn't garble it", async () => {
+    const wrapper = mount(WidgetFloat, { props: { field, modelValue: 1e-7 } });
+    const input = wrapper.find("input");
+    expect(input.element.value).toBe("0.0000001");
+    await input.setValue("0.00000015");
+    expect(lastEmitted(wrapper)).toBe(1.5e-7);
+  });
+
   it("shows a read-only computed value", () => {
     const input = mount(WidgetFloat, { props: { field, modelValue: 42.125, readonly: true } }).find("input");
     expect(input.element.value).toBe("42.125");
