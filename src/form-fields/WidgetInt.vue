@@ -2,9 +2,10 @@
   <div class="space-y-1">
     <FieldLabel v-if="!hideLabel" :field="field" :required="required" />
     <input
-      v-model="localValue"
-      type="number"
-      step="1"
+      :value="text"
+      type="text"
+      inputmode="numeric"
+      autocomplete="off"
       :placeholder="field.placeholder ?? ''"
       :readonly="readonly"
       :disabled="disabled"
@@ -13,7 +14,8 @@
         error ? 'border-error' : 'border-outline-variant focus:ring-2 focus:ring-primary-container/20 focus:border-primary-container',
         field.bold ? 'font-bold' : '',
       ]"
-      @blur="emit('blur')"
+      @input="onInput"
+      @blur="onBlur"
     />
     <p v-if="error" class="text-label-sm text-error">{{ error }}</p>
     <p v-else-if="field.description" class="text-label-sm text-secondary">{{ field.description }}</p>
@@ -21,8 +23,9 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { ref, watch } from 'vue'
 import FieldLabel from './FieldLabel.vue'
+import { normalizeInputElement, numberToText, parseNumberInput, valueToNumber } from './numberInput.js'
 const props = defineProps({
   field: { type: Object, required: true },
   modelValue: { default: null },
@@ -33,8 +36,26 @@ const props = defineProps({
   hideLabel: { type: Boolean, default: false },
 })
 const emit = defineEmits(['update:modelValue', 'blur'])
-const localValue = computed({
-  get: () => props.modelValue ?? '',
-  set: (v) => emit('update:modelValue', v === '' ? null : Math.round(Number(v))),
-})
+
+// Same as WidgetFloat (a text input, so Arabic-keyboard digits are accepted),
+// with a whole-number keypad; a typed fraction is rounded, as before.
+const toInt = (number) => (number === null ? null : Math.round(number))
+
+const text = ref(numberToText(props.modelValue))
+watch(
+  () => props.modelValue,
+  (value) => {
+    if (toInt(parseNumberInput(text.value)) !== valueToNumber(value)) text.value = numberToText(value)
+  },
+)
+
+function onInput(event) {
+  text.value = normalizeInputElement(event.target)
+  emit('update:modelValue', toInt(parseNumberInput(text.value)))
+}
+
+function onBlur() {
+  text.value = numberToText(props.modelValue)
+  emit('blur')
+}
 </script>
